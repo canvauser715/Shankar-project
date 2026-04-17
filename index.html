@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat — Two User App</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d0d0f;
+            --surface: #17171a;
+            --surface2: #1f1f24;
+            --border: rgba(255, 255, 255, 0.07);
+            --border2: rgba(255, 255, 255, 0.12);
+            --text: #f0f0f2;
+            --text2: #888890;
+            --text3: #55555e;
+            --accent-a: #b8ff57;
+            --accent-a-dim: rgba(184, 255, 87, 0.12);
+            --accent-b: #57c8ff;
+            --accent-b-dim: rgba(87, 200, 255, 0.12);
+            --radius: 18px;
+            --radius-sm: 10px;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        /* ─── Landing / User Select ─── */
+        #landing {
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            animation: fadeUp 0.5s ease both;
+        }
+
+        #landing h1 {
+            font-size: clamp(2rem, 8vw, 3.2rem);
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            margin-bottom: 0.5rem;
+        }
+
+        #landing h1 span {
+            color: var(--accent-a);
+        }
+
+        #landing p {
+            font-size: 0.95rem;
+            color: var(--text2);
+            margin-bottom: 2.5rem;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .user-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .user-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.75rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .user-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .user-card.alice::before {
+            background: var(--accent-a-dim);
+        }
+
+        .user-card.bob::before {
+            background: var(--accent-b-dim);
+        }
+
+        .user-card:hover {
+            border-color: var(--border2);
+            transform: translateY(-2px);
+        }
+
+        .user-card:hover::before {
+            opacity: 1;
+        }
+
+        .user-card .avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 0 auto 1rem;
+        }
+
+        .alice .avatar {
+            background: var(--accent-a-dim);
+            color: var(--accent-a);
+        }
+
+        .bob .avatar {
+            background: var(--accent-b-dim);
+            color: var(--accent-b);
+        }
+
+        .user-card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .user-card p {
+            font-size: 0.78rem;
+            color: var(--text2);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .hint {
+            margin-top: 2rem;
+            font-size: 0.78rem;
+            color: var(--text3);
+            font-family: 'DM Mono', monospace;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1rem;
+            line-height: 1.6;
+        }
+
+        /* ─── Chat UI ─── */
+        #app {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            height: min(700px, 90vh);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            flex-direction: column;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        /* Header */
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg);
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .header-info h2 {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .header-info p {
+            font-size: 0.72rem;
+            color: var(--text2);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .online-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #4ade80;
+            margin-right: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            transition: all 0.15s;
+        }
+
+        .btn-icon:hover {
+            background: var(--surface2);
+            color: var(--text);
+            border-color: var(--border2);
+        }
+
+        /* Messages area */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            scroll-behavior: smooth;
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 2px;
+        }
+
+        /* Date divider */
+        .date-divider {
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text3);
+            font-family: 'DM Mono', monospace;
+            padding: 0.5rem 0;
+            position: relative;
+        }
+
+        .date-divider::before,
+        .date-divider::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 35%;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .date-divider::before {
+            left: 0;
+        }
+
+        .date-divider::after {
+            right: 0;
+        }
+
+        /* Message bubble */
+        .msg-row {
+            display: flex;
+            gap: 0.6rem;
+            align-items: flex-end;
+            animation: bubbleIn 0.25s ease both;
+        }
+
+        .msg-row.mine {
+            flex-direction: row-reverse;
+        }
+
+        .msg-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .msg-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            max-width: 65%;
+        }
+
+        .msg-row.mine .msg-group {
+            align-items: flex-end;
+        }
+
+        .msg-sender {
+            font-size: 0.7rem;
+            color: var(--text3);
+            font-family: 'DM Mono', monospace;
+            padding: 0 4px;
+        }
+
+        .bubble {
+            padding: 0.6rem 0.9rem;
+            border-radius: 16px;
+            font-size: 0.88rem;
+            line-height: 1.55;
+            word-break: break-word;
+            position: relative;
+        }
+
+        .bubble.theirs {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+            color: var(--text);
+        }
+
+        .bubble.mine {
+            border-bottom-right-radius: 4px;
+            color: #0d0d0f;
+        }
+
+        .mine-alice .bubble.mine {
+            background: var(--accent-a);
+        }
+
+        .mine-bob .bubble.mine {
+            background: var(--accent-b);
+        }
+
+        .msg-time {
+            font-size: 0.65rem;
+            color: var(--text3);
+            font-family: 'DM Mono', monospace;
+            padding: 0 4px;
+        }
+
+        /* Typing indicator */
+        .typing-row {
+            display: flex;
+            gap: 0.6rem;
+            align-items: flex-end;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: all 0.2s;
+            pointer-events: none;
+        }
+
+        .typing-row.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .typing-bubble {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            padding: 0.6rem 0.9rem;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text3);
+        }
+
+        .dot:nth-child(1) {
+            animation: bounce 1.2s 0s infinite;
+        }
+
+        .dot:nth-child(2) {
+            animation: bounce 1.2s 0.2s infinite;
+        }
+
+        .dot:nth-child(3) {
+            animation: bounce 1.2s 0.4s infinite;
+        }
+
+        /* Input bar */
+        .input-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+            flex-shrink: 0;
+        }
+
+        .input-wrap {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            padding: 0 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrap:focus-within {
+            border-color: var(--border2);
+        }
+
+        #msgInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.88rem;
+            color: var(--text);
+            padding: 0.65rem 0;
+            resize: none;
+            max-height: 100px;
+        }
+
+        #msgInput::placeholder {
+            color: var(--text3);
+        }
+
+        .emoji-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0.25rem;
+            opacity: 0.5;
+            transition: opacity 0.15s;
+        }
+
+        .emoji-btn:hover {
+            opacity: 1;
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.08);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .send-btn.alice {
+            background: var(--accent-a);
+            color: #0d0d0f;
+        }
+
+        .send-btn.bob {
+            background: var(--accent-b);
+            color: #0d0d0f;
+        }
+
+        /* Emoji picker */
+        .emoji-picker {
+            position: absolute;
+            bottom: 80px;
+            left: 1.5rem;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem;
+            display: none;
+            flex-wrap: wrap;
+            gap: 6px;
+            width: 220px;
+            z-index: 10;
+        }
+
+        .emoji-picker.open {
+            display: flex;
+        }
+
+        .emoji-picker span {
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 3px;
+            border-radius: 4px;
+            transition: background 0.1s;
+        }
+
+        .emoji-picker span:hover {
+            background: var(--border);
+        }
+
+        /* Switch user banner */
+        .switch-banner {
+            font-size: 0.72rem;
+            color: var(--text3);
+            text-align: center;
+            padding: 0.35rem;
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bubbleIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+            }
+
+            30% {
+                transform: translateY(-5px);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ─── Landing Screen ─── -->
+    <div id="landing">
+        <h1>Open a <span>chat</span>.</h1>
+        <p>// who are you today?</p>
+        <div class="user-cards">
+            <div class="user-card alice" onclick="enterChat('Alice')">
+                <div class="avatar">A</div>
+                <h3>Alice</h3>
+                <p>user_01</p>
+            </div>
+            <div class="user-card bob" onclick="enterChat('Bob')">
+                <div class="avatar">B</div>
+                <h3>Bob</h3>
+                <p>user_02</p>
+            </div>
+        </div>
+        <div class="hint">
+            Open this file in <strong>two browser tabs</strong>.<br>
+            Pick a different user in each tab to chat in real-time.
+        </div>
+    </div>
+
+    <!-- ─── Chat App ─── -->
+    <div id="app" style="display:none; flex-direction:column;">
+
+        <div class="chat-header">
+            <div class="header-left">
+                <div class="header-avatar" id="otherAvatar"></div>
+                <div class="header-info">
+                    <h2 id="otherName"></h2>
+                    <p><span class="online-dot"></span><span id="otherStatus">online</span></p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn-icon" title="Clear chat" onclick="clearChat()">🗑</button>
+                <button class="btn-icon" title="Switch user" onclick="switchUser()">⇄</button>
+            </div>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="date-divider">Today</div>
+            <div class="typing-row" id="typingRow">
+                <div class="msg-avatar" id="typingAvatar"></div>
+                <div class="typing-bubble">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <div style="position:relative;">
+            <div class="emoji-picker" id="emojiPicker">
+                <span>😄</span><span>😂</span><span>❤️</span><span>👍</span><span>🔥</span>
+                <span>🎉</span><span>😮</span><span>😢</span><span>🤔</span><span>👀</span>
+                <span>✅</span><span>🚀</span><span>💯</span><span>🙌</span><span>😎</span>
+                <span>🤣</span><span>💀</span><span>🥹</span><span>👋</span><span>✨</span>
+            </div>
+        </div>
+
+        <div class="switch-banner" id="switchBanner"></div>
+
+        <div class="input-bar">
+            <div class="input-wrap">
+                <button class="emoji-btn" onclick="toggleEmoji()" title="Emoji">😊</button>
+                <textarea id="msgInput" rows="1" placeholder="Message..." onkeydown="handleKey(event)"
+                    oninput="handleTyping()"></textarea>
+            </div>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+        </div>
+
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'chat_messages_v1';
+        const CHANNEL_NAME = 'chat_broadcast';
+
+        let currentUser = null;
+        let typingTimer = null;
+        let bc = null;
+
+        const USERS = {
+            Alice: { color: 'var(--accent-a)', dim: 'var(--accent-a-dim)', textColor: '#0d0d0f', initial: 'A' },
+            Bob: { color: 'var(--accent-b)', dim: 'var(--accent-b-dim)', textColor: '#0d0d0f', initial: 'B' }
+        };
+
+        function otherUser(u) { return u === 'Alice' ? 'Bob' : 'Alice'; }
+
+        // ─── Enter Chat ───
+        function enterChat(user) {
+            currentUser = user;
+            document.getElementById('landing').style.display = 'none';
+
+            const app = document.getElementById('app');
+            app.style.display = 'flex';
+
+            const other = otherUser(user);
+            const otherInfo = USERS[other];
+            const myInfo = USERS[user];
+
+            // Header
+            const av = document.getElementById('otherAvatar');
+            av.textContent = otherInfo.initial;
+            av.style.background = otherInfo.dim;
+            av.style.color = otherInfo.color;
+            document.getElementById('otherName').textContent = other;
+
+            // Send button
+            const btn = document.getElementById('sendBtn');
+            btn.className = 'send-btn ' + user.toLowerCase();
+
+            // Switch banner
+            document.getElementById('switchBanner').textContent =
+                `Signed in as ${user} — open another tab and sign in as ${other} to chat`;
+
+            // Typing indicator avatar
+            const ta = document.getElementById('typingAvatar');
+            ta.textContent = otherInfo.initial;
+            ta.style.background = otherInfo.dim;
+            ta.style.color = otherInfo.color;
+
+            // BroadcastChannel for cross-tab comms
+            bc = new BroadcastChannel(CHANNEL_NAME);
+            bc.onmessage = (e) => handleBroadcast(e.data);
+
+            // Announce presence
+            bc.postMessage({ type: 'presence', user, status: 'online' });
+
+            loadMessages();
+            document.getElementById('msgInput').focus();
+
+            // Announce offline on unload
+            window.addEventListener('beforeunload', () => {
+                bc.postMessage({ type: 'presence', user, status: 'offline' });
+            });
+        }
+
+        // ─── Broadcast Handler ───
+        function handleBroadcast(data) {
+            if (data.type === 'message' && data.sender !== currentUser) {
+                renderMessage(data, false);
+                scrollBottom();
+            }
+            if (data.type === 'typing' && data.user !== currentUser) {
+                showTyping(data.typing);
+            }
+            if (data.type === 'presence' && data.user !== currentUser) {
+                document.getElementById('otherStatus').textContent = data.status;
+            }
+            if (data.type === 'clear') {
+                document.getElementById('messages').innerHTML =
+                    '<div class="date-divider">Today</div>' + typingRowHTML();
+                reAttachTypingRef();
+            }
+        }
+
+        function typingRowHTML() {
+            const other = otherUser(currentUser);
+            const info = USERS[other];
+            return `<div class="typing-row" id="typingRow">
+      <div class="msg-avatar" id="typingAvatar" style="background:${info.dim};color:${info.color}">${info.initial}</div>
+      <div class="typing-bubble">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>`;
+        }
+
+        function reAttachTypingRef() { }
+
+        // ─── Storage ───
+        function loadMessages() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const msgs = raw ? JSON.parse(raw) : [];
+            msgs.forEach(m => renderMessage(m, false));
+            scrollBottom();
+            // Move typing row to bottom
+            const tr = document.getElementById('typingRow');
+            if (tr) document.getElementById('messages').appendChild(tr);
+        }
+
+        function saveMessage(msg) {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const msgs = raw ? JSON.parse(raw) : [];
+            msgs.push(msg);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+        }
+
+        // ─── Send ───
+        function sendMessage() {
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const msg = {
+                id: Date.now(),
+                sender: currentUser,
+                text,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+
+            saveMessage(msg);
+            renderMessage(msg, true);
+            bc.postMessage({ type: 'message', ...msg });
+            scrollBottom();
+
+            input.value = '';
+            input.style.height = 'auto';
+
+            // Clear typing indicator
+            bc.postMessage({ type: 'typing', user: currentUser, typing: false });
+        }
+
+        // ─── Render Bubble ───
+        function renderMessage(msg, isMine) {
+            const mine = msg.sender === currentUser;
+            const info = USERS[msg.sender];
+            const other = otherUser(msg.sender);
+
+            const row = document.createElement('div');
+            row.className = `msg-row${mine ? ' mine mine-' + msg.sender.toLowerCase() : ''}`;
+
+            row.innerHTML = `
+      <div class="msg-avatar" style="background:${info.dim};color:${info.color}">${info.initial}</div>
+      <div class="msg-group">
+        ${!mine ? `<span class="msg-sender">${msg.sender}</span>` : ''}
+        <div class="bubble ${mine ? 'mine' : 'theirs'}">${escapeHTML(msg.text)}</div>
+        <span class="msg-time">${msg.time}</span>
+      </div>
+    `;
+
+            const messages = document.getElementById('messages');
+            const typingRow = document.getElementById('typingRow');
+            if (typingRow) messages.insertBefore(row, typingRow);
+            else messages.appendChild(row);
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+        }
+
+        // ─── Typing ───
+        function handleTyping() {
+            const input = document.getElementById('msgInput');
+            // Auto-resize
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+
+            bc.postMessage({ type: 'typing', user: currentUser, typing: true });
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                bc.postMessage({ type: 'typing', user: currentUser, typing: false });
+            }, 1500);
+        }
+
+        function showTyping(show) {
+            const row = document.getElementById('typingRow');
+            if (row) row.classList.toggle('visible', show);
+            if (show) scrollBottom();
+        }
+
+        // ─── Key handler ───
+        function handleKey(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // ─── Scroll ───
+        function scrollBottom() {
+            const m = document.getElementById('messages');
+            m.scrollTop = m.scrollHeight;
+        }
+
+        // ─── Emoji ───
+        function toggleEmoji() {
+            document.getElementById('emojiPicker').classList.toggle('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#emojiPicker') && !e.target.closest('.emoji-btn')) {
+                document.getElementById('emojiPicker').classList.remove('open');
+            }
+        });
+
+        document.querySelectorAll('.emoji-picker span').forEach(s => {
+            s.addEventListener('click', () => {
+                const input = document.getElementById('msgInput');
+                input.value += s.textContent;
+                input.focus();
+                document.getElementById('emojiPicker').classList.remove('open');
+            });
+        });
+
+        // ─── Clear chat ───
+        function clearChat() {
+            if (!confirm('Clear all messages?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            const messages = document.getElementById('messages');
+            messages.innerHTML = '<div class="date-divider">Today</div>';
+            // Re-add typing row
+            const tr = document.createElement('div');
+            tr.className = 'typing-row';
+            tr.id = 'typingRow';
+            const other = otherUser(currentUser);
+            const info = USERS[other];
+            tr.innerHTML = `<div class="msg-avatar" id="typingAvatar" style="background:${info.dim};color:${info.color}">${info.initial}</div>
+      <div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+            messages.appendChild(tr);
+            bc.postMessage({ type: 'clear' });
+        }
+
+        // ─── Switch user ───
+        function switchUser() {
+            if (bc) { bc.postMessage({ type: 'presence', user: currentUser, status: 'offline' }); bc.close(); }
+            currentUser = null;
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('landing').style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
